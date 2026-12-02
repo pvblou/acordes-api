@@ -120,11 +120,13 @@ Para probarlo rápido sin frontend, usa el [OAuth 2.0 Playground](https://develo
    git remote add origin https://github.com/TU_USUARIO/acordes-api.git
    git push -u origin main
    ```
-2. En [Render](https://render.com): **New → Blueprint**, elige el repositorio. Lee `render.yaml` y crea el servicio web y la base PostgreSQL.
-   (Alternativa manual: *New → Web Service*, Build Command `bash build.sh`, Start Command `gunicorn config.wsgi:application`, y variables `SECRET_KEY`, `DATABASE_URL`, `PYTHON_VERSION`.)
-3. En el servicio, agrega la variable `GOOGLE_CLIENT_ID`.
-4. Cuando termine el deploy, abre `https://TU-APP.onrender.com/` y `/api/docs/`.
-5. Para entrar a `/admin/`, abre la *Shell* del servicio y ejecuta `python manage.py createsuperuser`.
+2. En [Render](https://render.com): **New → Blueprint**, elige el repositorio. Lee `render.yaml` y crea el servicio web.
+3. En el servicio, abre **Environment** y agrega `DATABASE_URL` con el **Internal Database URL** de una base PostgreSQL existente en Render. No guardes esa URL en el repositorio.
+4. Agrega también `GOOGLE_CLIENT_ID` si vas a habilitar el inicio de sesión con Google.
+5. Guarda los cambios y espera el deploy. `build.sh` aplica las migraciones y carga los acordes iniciales. Luego abre `https://TU-APP.onrender.com/` y `/api/docs/`.
+6. Para entrar a `/admin/`, abre la *Shell* del servicio y ejecuta `python manage.py createsuperuser`.
+
+Si prefieres crear una base PostgreSQL nueva, créala primero en Render y configura su **Internal Database URL** en `DATABASE_URL`. El plan gratuito de Render puede limitar la cantidad de bases gratuitas activas.
 
 > En el plan gratuito el servicio se "duerme" tras inactividad: la primera petición puede tardar ~1 minuto. Ábrelo antes de la revisión.
 
