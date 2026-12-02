@@ -1,0 +1,179 @@
+{% load static %}
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f4ee">
+  <title>Acordes de guitarra</title>
+  <link rel="stylesheet" href="{% static 'chords/styles.css' %}">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-content">
+      <a class="brand" href="/" aria-label="Acordes de guitarra, inicio">
+        <span class="brand-mark" aria-hidden="true">♪</span>
+        <span class="brand-name">ACORDES<span>GUITARRA</span></span>
+      </a>
+      <nav class="site-nav" aria-label="Navegación principal">
+        <a class="nav-link" href="/api/chords/">API <span aria-hidden="true">↗</span></a>
+        <a class="nav-button" href="/api/docs/">Documentación <span aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-content">
+        <p class="eyebrow"><span class="eyebrow-dot"></span> BIBLIOTECA DE ACORDES</p>
+        <h1 id="hero-title">Encuentra el acorde.<br><span>Encuentra tu sonido.</span></h1>
+        <p class="hero-description">Explora acordes de guitarra, descubre nuevas posiciones y encuentra el sonido que buscas.</p>
+
+        <label class="search-label" for="q">Busca por nombre o tipo</label>
+        <div class="search-box">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <circle cx="10.8" cy="10.8" r="6.8"></circle>
+            <path d="m16 16 4.2 4.2"></path>
+          </svg>
+          <input id="q" type="search" placeholder="Prueba con Am, G7 o sus2…" autocomplete="off">
+        </div>
+        <p class="search-hint">Escribe para filtrar la colección al instante.</p>
+      </div>
+
+      <div class="hero-art" aria-hidden="true">
+        <div class="art-ring art-ring-outer"></div>
+        <div class="art-ring art-ring-inner"></div>
+        <span class="art-note">♫</span>
+        <div class="art-caption">
+          <span>UN ACORDE A LA VEZ</span>
+          <strong>Suena a ti.</strong>
+        </div>
+        <span class="art-spark art-spark-one">✳</span>
+        <span class="art-spark art-spark-two">✳</span>
+      </div>
+    </section>
+
+    <section class="library" aria-labelledby="library-title">
+      <div class="section-heading">
+        <div>
+          <p class="section-eyebrow">LA COLECCIÓN</p>
+          <h2 id="library-title">Acordes para explorar</h2>
+        </div>
+        <p id="status" class="results-count" role="status" aria-live="polite">Cargando acordes…</p>
+      </div>
+      <div id="grid" class="chord-grid" aria-label="Acordes disponibles"></div>
+    </section>
+
+    <footer class="site-footer">
+      <span>Hecho para que siempre encuentres el próximo acorde.</span>
+      <span class="footer-note">AFINA · RASGUEA · REPITE</span>
+    </footer>
+  </main>
+
+  <script>
+    async function loadAll() {
+      let url = "/api/chords/";
+      const all = [];
+      while (url) {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("Error " + res.status);
+        const data = await res.json();
+        all.push(...data.results);
+        url = data.next ? new URL(data.next).pathname + new URL(data.next).search : null;
+      }
+      return all;
+    }
+
+    function qualityLabel(quality) {
+      const labels = {
+        major: "Mayor",
+        minor: "Menor",
+        "7": "Séptima",
+        maj7: "Mayor 7",
+        m7: "Menor 7",
+        sus2: "Suspendido",
+        sus4: "Suspendido",
+        dim: "Disminuido",
+        aug: "Aumentado",
+        other: "Otro"
+      };
+      return labels[quality] || quality;
+    }
+
+    function render(chords, total) {
+      const grid = document.getElementById("grid");
+      const status = document.getElementById("status");
+      grid.replaceChildren();
+      status.textContent = chords.length === total
+        ? total + (total === 1 ? " acorde" : " acordes")
+        : chords.length + " de " + total + " acordes";
+
+      if (chords.length === 0) {
+        const empty = document.createElement("p");
+        empty.className = "empty-state";
+        empty.textContent = "No encontramos acordes con esa búsqueda. Prueba con otro nombre o tipo.";
+        grid.append(empty);
+        return;
+      }
+
+      for (const chord of chords) {
+        const card = document.createElement("article");
+        card.className = "chord-card";
+
+        const heading = document.createElement("div");
+        heading.className = "chord-heading";
+
+        const name = document.createElement("h3");
+        name.textContent = chord.name;
+
+        const quality = document.createElement("span");
+        quality.className = "quality-tag";
+        quality.textContent = qualityLabel(chord.quality);
+        heading.append(name, quality);
+
+        const diagram = document.createElement("div");
+        diagram.className = "diagram-area";
+        const img = document.createElement("img");
+        img.src = chord.diagram_url;
+        img.alt = "Diagrama del acorde " + chord.name;
+        img.loading = "lazy";
+        diagram.append(img);
+
+        const footer = document.createElement("div");
+        footer.className = "chord-footer";
+        const label = document.createElement("span");
+        label.textContent = "POSICIÓN";
+        const tab = document.createElement("code");
+        tab.textContent = chord.tab;
+        footer.append(label, tab);
+
+        card.append(heading, diagram, footer);
+        grid.append(card);
+      }
+    }
+
+    (async () => {
+      const status = document.getElementById("status");
+      const search = document.getElementById("q");
+      try {
+        const chords = await loadAll();
+        render(chords, chords.length);
+        search.addEventListener("input", () => {
+          const term = search.value.trim().toLowerCase();
+          render(
+            chords.filter((chord) =>
+              chord.name.toLowerCase().includes(term) ||
+              chord.quality.toLowerCase().includes(term) ||
+              qualityLabel(chord.quality).toLowerCase().includes(term)
+            ),
+            chords.length
+          );
+        });
+      } catch (error) {
+        status.textContent = "No se pudieron cargar los acordes.";
+        status.classList.add("results-error");
+      }
+    })();
+  </script>
+</body>
+</html>

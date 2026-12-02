@@ -1,0 +1,26 @@
+databases:
+  - name: acordes-db
+    plan: free
+    databaseName: acordes
+    user: acordes
+
+services:
+  - type: web
+    name: acordes-api
+    runtime: python
+    plan: free
+    buildCommand: "bash build.sh"
+    startCommand: "gunicorn config.wsgi:application"
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.3
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: acordes-db
+          property: connectionString
+      - key: WEB_CONCURRENCY
+        value: 2
+      - key: GOOGLE_CLIENT_ID
+        sync: false
